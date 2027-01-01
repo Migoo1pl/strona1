@@ -3,86 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Portal wideo — materiały, premiery i kolekcje.">
-  <title>VIDORA — Portal wideo</title>
+  <meta name="theme-color" content="#2563EB">
+  <meta name="description" content="VIDORA — biblioteka filmów i animacji.">
+  <title>VIDORA — Biblioteka wideo</title>
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="VIDORA — strona główna"><span class="brand-mark">V</span> VIDORA</a>
-    <nav class="nav"><a class="active" href="#home">Strona główna</a><a href="#library">Materiały</a><a href="#about">O portalu</a></nav>
-    <button class="btn btn-primary admin-top" id="adminOpen">⚙ Panel administratora</button>
-  </header>
+<header class="topbar">
+  <a class="brand" href="#"><span class="logo">V</span> VIDORA</a>
+  <nav><a class="active" href="#library">Biblioteka</a><a href="#about">O VIDORA</a></nav>
+  <div class="top-actions"><span id="userLabel" class="user-label"></span><button id="authButton" class="button primary">Zaloguj się</button></div>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-text">
+      <span class="eyebrow"><i></i> TWOJA BIBLIOTEKA WIDEO</span>
+      <h1>Ulubione historie.<br><span>W jednym miejscu.</span></h1>
+      <p>Oglądaj animacje i filmy w wygodnej, uporządkowanej bibliotece VIDORA.</p>
+      <a class="button primary" href="#library">Przeglądaj bibliotekę <b>↓</b></a>
+    </div>
+    <div class="hero-visual"><div class="hero-circle"></div><div class="hero-play">▶</div><div class="hero-bottom"><b>VIDORA</b><span>ODKRYWAJ · OGLĄDAJ · WRACAJ</span></div></div>
+  </section>
+  <section class="library" id="library">
+    <div class="section-title"><div><span class="eyebrow">KOLEKCJA</span><h2>Biblioteka filmów</h2></div><span id="count" class="count">—</span></div>
+    <div class="toolbar"><label class="search">⌕ <input id="search" placeholder="Szukaj filmu…" type="search"></label><div id="categories" class="categories"><button class="chip selected" data-category="Wszystkie">Wszystkie</button></div></div>
+    <div id="notice" class="notice">Zaloguj się, aby zobaczyć bibliotekę materiałów.</div>
+    <div id="grid" class="grid"></div>
+  </section>
+  <section id="about" class="about"><div class="about-logo">V</div><div><span class="eyebrow">POZNAJ VIDORA</span><h2>Twoja przestrzeń do oglądania.</h2></div><p>VIDORA porządkuje materiały wideo w jednej bibliotece. Dostęp do publikacji mają zalogowani użytkownicy.</p></section>
+</main>
+<footer><a class="brand footer-brand" href="#"><span class="logo">V</span> VIDORA</a><span>© <span id="year"></span> VIDORA</span><span>Biblioteka wideo</span></footer>
 
-  <main id="home">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="live-dot"></span> WITAJ W VIDORA</p>
-        <h1>Wszystkie materiały<br><em>w jednym miejscu.</em></h1>
-        <p class="hero-desc">Przeglądaj filmy, odkrywaj nowe publikacje i wracaj do materiałów, które Cię interesują.</p>
-        <a class="btn btn-primary" href="#library">Przejdź do materiałów <span>↓</span></a>
-      </div>
-      <div class="welcome-panel">
-        <div class="welcome-panel-top"><span class="welcome-icon">▶</span><span class="welcome-label">PORTAL WIDEO</span></div>
-        <h2>Oglądaj<br>bez szukania.</h2>
-        <p>Nowe filmy i publikacje znajdziesz w bibliotece poniżej.</p>
-        <div class="welcome-rule"><span></span></div>
-        <small>VIDORA · TWOJA BIBLIOTEKA</small>
-      </div>
-    </section>
+<div class="overlay" id="authModal" hidden><section class="dialog"><button class="x" data-close="authModal">×</button><span class="eyebrow">KONTO VIDORA</span><h2 id="authTitle">Zaloguj się</h2><p class="muted" id="authDescription">Zaloguj się, aby oglądać materiały.</p>
+  <form id="authForm"><label>E-mail<input id="email" type="email" autocomplete="email" required placeholder="twoj@email.pl"></label><label>Hasło<input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimum 8 znaków"></label><button class="button primary wide" id="authSubmit">Zaloguj się</button></form>
+  <button class="text-button" id="toggleAuth">Nie masz konta? Zarejestruj się</button><p class="form-message" id="authMessage"></p>
+</section></div>
 
-    <section class="section" id="library">
-      <div class="section-head">
-        <div><p class="eyebrow">OGLĄDAJ I ODKRYWAJ</p><h2>Najnowsze materiały</h2></div>
-        <span class="count" id="videoCount">0 materiałów</span>
-      </div>
-      <div class="toolbar">
-        <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Szukaj materiałów…"></label>
-        <div class="filters" id="filters"><button class="filter active" data-category="Wszystkie">Wszystkie</button></div>
-      </div>
-      <div class="video-grid" id="videoGrid"></div>
-      <div class="empty" id="emptyState" hidden><div class="empty-icon">▹</div><h3>Jeszcze tu cicho</h3><p>Nie ma materiałów pasujących do wyszukiwania. Wróć później.</p></div>
-    </section>
+<div class="overlay" id="adminModal" hidden><section class="dialog wide-dialog"><button class="x" data-close="adminModal">×</button><span class="eyebrow">STREFA ZARZĄDZANIA</span><h2>Panel administratora</h2><p class="muted">Dodaj film z komputera lub opublikuj materiał z YouTube.</p>
+  <form id="publishForm"><label>Tytuł<input id="title" maxlength="120" required placeholder="Tytuł bajki lub filmu"></label><div class="two"><label>Kategoria<input id="category" required placeholder="Np. Animacje"></label><label>Rok<input id="year" type="number" min="1900" max="2100" placeholder="2025"></label></div><label>Opis<textarea id="description" rows="3" maxlength="500" placeholder="Krótki opis materiału"></textarea></label>
+  <div class="source-tabs"><button type="button" class="chip selected" data-source="file">Plik wideo</button><button type="button" class="chip" data-source="youtube">YouTube</button></div>
+  <div id="fileFields"><label>Plik MP4 / WebM<input id="videoFile" type="file" accept="video/mp4,video/webm"></label><p class="tip">Duże pliki przesyłane są bezpośrednio do Cloudflare R2.</p></div>
+  <div id="youtubeFields" hidden><label>Link YouTube<input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."></label></div>
+  <label>Adres plakatu (opcjonalnie)<input id="poster" type="url" placeholder="https://..."></label>
+  <button class="button primary wide" id="publishButton">Opublikuj materiał</button><p id="publishMessage" class="form-message"></p></form>
+  <div class="admin-heading"><h3>Twoje publikacje</h3><span id="adminCount"></span></div><div id="adminList" class="admin-list"></div>
+</section></div>
 
-    <section class="about" id="about"><div class="about-icon">V</div><div><p class="eyebrow">O PORTALU</p><h2>Jedno miejsce.<br>Wiele historii.</h2></div><p>To przestrzeń do publikowania i oglądania materiałów wideo. Administrator dodaje treści, a odwiedzający mogą wygodnie przeglądać bibliotekę.</p></section>
-  </main>
-
-  <footer><a class="brand small" href="#"><span class="brand-mark">V</span> VIDORA</a><span>© <span id="year"></span> VIDORA. Wszystkie prawa zastrzeżone.</span><a href="#home">Do góry ↑</a></footer>
-
-  <div class="modal-backdrop" id="adminModal" hidden>
-    <section class="modal admin-modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
-      <button class="close" id="adminClose" aria-label="Zamknij">×</button>
-      <div class="modal-heading"><p class="eyebrow">STREFA ZARZĄDZANIA</p><h2 id="adminTitle">Panel administratora</h2><p>Dodawaj i zarządzaj materiałami wideo.</p></div>
-      <div id="loginPanel" class="login-panel">
-        <label>Hasło administratora<input id="adminPassword" type="password" placeholder="Wpisz hasło"></label>
-        <button class="btn btn-primary full" id="loginBtn">Zaloguj się</button>
-        <p class="hint">Hasło demonstracyjne ustawisz w pliku <code>app.js</code>. Przeczytaj README przed publikacją.</p>
-        <p class="error" id="loginError" hidden>Nieprawidłowe hasło.</p>
-      </div>
-      <div id="managePanel" hidden>
-        <div class="admin-actions"><span class="signed-in">● Zalogowano lokalnie</span><button class="btn btn-ghost btn-small" id="logoutBtn">Wyloguj</button></div>
-        <form id="videoForm" class="video-form">
-          <input type="hidden" id="editId">
-          <label>Tytuł materiału<input id="videoTitle" required maxlength="90" placeholder="Np. Relacja z wydarzenia"></label>
-          <div class="form-row"><label>Kategoria<input id="videoCategory" maxlength="30" placeholder="Np. Relacje" required></label><label>Data publikacji<input id="videoDate" type="date" required></label></div>
-          <label>Adres filmu (YouTube)<input id="videoUrl" type="url" required placeholder="https://www.youtube.com/watch?v=…"></label>
-          <label>Krótki opis<textarea id="videoDescription" rows="3" maxlength="240" placeholder="O czym jest ten materiał?"></textarea></label>
-          <label>Adres miniatury (opcjonalnie)<input id="videoThumb" type="url" placeholder="https://…"></label>
-          <div class="form-actions"><button class="btn btn-primary" type="submit" id="saveVideo">Opublikuj materiał</button><button class="btn btn-ghost" type="button" id="cancelEdit" hidden>Anuluj edycję</button></div>
-        </form>
-        <div class="admin-list-head"><h3>Opublikowane materiały</h3><span id="adminCount"></span></div>
-        <div id="adminList" class="admin-list"></div>
-      </div>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" id="watchModal" hidden>
-    <section class="modal watch-modal" role="dialog" aria-modal="true" aria-label="Odtwarzacz wideo">
-      <button class="close" id="watchClose" aria-label="Zamknij">×</button>
-      <div class="player-wrap" id="playerWrap"></div>
-      <div class="watch-info"><p class="eyebrow" id="watchCategory"></p><h2 id="watchTitle"></h2><p id="watchDescription"></p></div>
-    </section>
-  </div>
-  <script src="app.js"></script>
-</body>
-</html>
+<div class="overlay" id="playerModal" hidden><section class="player-dialog"><button class="x" data-close="playerModal">×</button><div id="player"></div><div class="player-copy"><span id="playerCategory" class="eyebrow"></span><h2 id="playerTitle"></h2><p id="playerDescription"></p></div></section></div>
+<script src="app.js"></script>
+</body></html>

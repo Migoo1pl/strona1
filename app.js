@@ -1,46 +1,89 @@
-/* VIDORA — demonstracyjny panel. Przed publikacją przeczytaj README.md. */
-const ADMIN_PASSWORD = "zmien-to-haslo"; // Zmień przed lokalnym testem. To NIE jest bezpieczne uwierzytelnianie.
-const STORAGE_KEY = "vidora_videos_v1";
-const starterVideos = [
-  {id:"demo1",title:"Witaj w VIDORA",category:"Zapowiedzi",date:"2027-01-01",url:"https://www.youtube.com/watch?v=jfKfPfyJRdk",description:"To przykładowa publikacja. Zaloguj się do panelu administratora, aby dodać własne materiały.",thumb:""},
-  {id:"demo2",title:"Jak korzystać z biblioteki?",category:"Poradniki",date:"2027-01-01",url:"https://www.youtube.com/watch?v=aqz-KE-bpKQ",description:"Przykładowy materiał wideo. Możesz go edytować lub usunąć w panelu.",thumb:""}
-];
-let videos = loadVideos();
-let activeCategory = "Wszystkie";
+/* VIDORA: public catalog + Supabase Auth + Cloudflare R2 upload worker.
+   Fill CONFIG below before deployment. Never put service-role or R2 secret keys in this file. */
+const CONFIG = {
+  SUPABASE_URL: "sb_publishable_XNk4o1VDYX2gqGSXhQUDGQ_kge58qoO",
+  sb_publishable_: "sb_publishable_XNk4o1VDYX2gqGSXhQUDGQ_kge58qoO",
+  UPLOAD_WORKER_URL: "https://YOUR-WORKER.workers.dev",
+  VIDEO_PUBLIC_BASE_URL: "https://media.example.com"
+};
+const ADMIN_EMAIL = "YOUR_ADMIN_EMAIL@example.com";
+const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+let session = null, isAdmin = false, items = [], category = "Wszystkie", source = "file", authMode = "login";
 const $ = id => document.getElementById(id);
-function loadVideos(){try{const saved=localStorage.getItem(STORAGE_KEY);return saved?JSON.parse(saved):starterVideos.slice()}catch{return starterVideos.slice()}}
-function saveVideos(){localStorage.setItem(STORAGE_KEY,JSON.stringify(videos))}
-function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function videoId(url){try{const u=new URL(url);if(u.hostname.includes("youtu.be"))return u.pathname.slice(1);if(u.hostname.includes("youtube.com"))return u.searchParams.get("v")||u.pathname.split("/").filter(Boolean).pop();return null}catch{return null}}
-function thumbFor(v){return v.thumb||`https://img.youtube.com/vi/${videoId(v.url)||""}/hqdefault.jpg`}
-function dateLabel(d){if(!d)return "";return new Date(d+"T12:00:00").toLocaleDateString("pl-PL",{day:"2-digit",month:"long",year:"numeric"})}
+$("year").textContent = new Date().getFullYear();
+
+function msg(id,text){$(id).textContent=text||""}
+function show(id){$(id).hidden=false;document.body.style.overflow="hidden"}
+function hide(id){$(id).hidden=true;document.body.style.overflow=""}
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>hide(b.dataset.close));
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)hide(o.id)}));
+function ytId(url){try{let u=new URL(url);if(u.hostname.includes("youtu.be"))return u.pathname.slice(1);return u.searchParams.get("v")||u.pathname.split("/").pop()}catch{return null}}
+function posterUrl(v){return v.poster_url||(v.source_type==="youtube"&&v.youtube_id?`https://img.youtube.com/vi/${v.youtube_id}/hqdefault.jpg`:"")}
 function render(){
-  const categories=["Wszystkie",...new Set(videos.map(v=>v.category).filter(Boolean))];
-  $("filters").innerHTML=categories.map(c=>`<button class="filter ${c===activeCategory?"active":""}" data-category="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("");
-  const q=$("searchInput").value.trim().toLowerCase();
-  const shown=videos.filter(v=>(activeCategory==="Wszystkie"||v.category===activeCategory)&&`${v.title} ${v.description} ${v.category}`.toLowerCase().includes(q)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  $("videoGrid").innerHTML=shown.map(v=>`<article class="video-card" data-open="${escapeHtml(v.id)}"><div class="thumb"><img loading="lazy" src="${escapeHtml(thumbFor(v))}" alt=""><span class="play-small">▶</span><span class="duration-tag">WIDEO</span></div><div class="card-body"><div class="card-meta"><span class="category-tag">${escapeHtml(v.category)}</span><span>${dateLabel(v.date)}</span></div><h3>${escapeHtml(v.title)}</h3><p>${escapeHtml(v.description||"Obejrzyj materiał wideo.")}</p></div></article>`).join("");
-  $("emptyState").hidden=shown.length>0;
-  $("videoCount").textContent=`${videos.length} ${videos.length===1?"materiał":videos.length<5?"materiały":"materiałów"}`;
-  $("adminCount").textContent=`${videos.length} pozycji`;
-  $("adminList").innerHTML=videos.map(v=>`<div class="admin-item"><img src="${escapeHtml(thumbFor(v))}" alt=""><div class="admin-item-info"><b>${escapeHtml(v.title)}</b><span>${escapeHtml(v.category)} · ${dateLabel(v.date)}</span></div><button data-edit="${escapeHtml(v.id)}">Edytuj</button><button class="delete" data-delete="${escapeHtml(v.id)}">Usuń</button></div>`).join("")||'<p class="hint">Brak materiałów.</p>';
+  const cats=["Wszystkie",...new Set(items.map(v=>v.category).filter(Boolean))];
+  $("categories").innerHTML=cats.map(c=>`<button class="chip ${c===category?"selected":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  const q=$("search").value.toLowerCase();
+  const shown=items.filter(v=>(category==="Wszystkie"||v.category===category)&&`${v.title} ${v.description||""} ${v.category}`.toLowerCase().includes(q));
+  $("count").textContent=`${items.length} materiałów`;
+  $("grid").innerHTML=shown.map(v=>{const p=posterUrl(v);return `<article class="card" data-play="${esc(v.id)}"><div class="poster">${p?`<img loading="lazy" src="${esc(p)}" alt="">`:`<div class="poster-fallback">VIDORA</div>`}<span class="poster-play">▶</span></div><div class="card-copy"><div class="meta"><span class="tag">${esc(v.category)}</span><span>${v.year||""}</span></div><h3>${esc(v.title)}</h3><p>${esc(v.description||"")}</p></div></article>`}).join("");
+  $("notice").hidden=!!session;
+  $("grid").hidden=!session||shown.length===0;
+  if(session&&shown.length===0){$("notice").hidden=false;$("notice").textContent="Nie znaleziono materiałów. Spróbuj zmienić wyszukiwanie."}
+  renderAdmin();
 }
-function openModal(id){$(id).hidden=false;document.body.style.overflow="hidden"}
-function closeModal(id){$(id).hidden=true;document.body.style.overflow=""}
-function openWatch(v){const id=videoId(v.url);if(!id){alert("Ten odtwarzacz obsługuje obecnie adresy YouTube.");return}$("playerWrap").innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1" title="${escapeHtml(v.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;$("watchCategory").textContent=v.category;$("watchTitle").textContent=v.title;$("watchDescription").textContent=v.description||"";openModal("watchModal")}
-function resetForm(){$("videoForm").reset();$("editId").value="";$("videoDate").value=new Date().toISOString().slice(0,10);$("saveVideo").textContent="Opublikuj materiał";$("cancelEdit").hidden=true}
-$("year").textContent=new Date().getFullYear();$("videoDate").value=new Date().toISOString().slice(0,10);
-$("adminOpen").onclick=()=>{openModal("adminModal");$("loginPanel").hidden=false;$("managePanel").hidden=true;$("adminPassword").focus()};
-$("adminClose").onclick=()=>closeModal("adminModal");$("watchClose").onclick=()=>{$("playerWrap").innerHTML="";closeModal("watchModal")};
-$("adminModal").onclick=e=>{if(e.target===$("adminModal"))closeModal("adminModal")};$("watchModal").onclick=e=>{if(e.target===$("watchModal")){$("playerWrap").innerHTML="";closeModal("watchModal")}};
-$("loginBtn").onclick=()=>{if($("adminPassword").value===ADMIN_PASSWORD){$("loginPanel").hidden=true;$("managePanel").hidden=false;$("loginError").hidden=true;render()}else $("loginError").hidden=false};
-$("adminPassword").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click()});
-$("logoutBtn").onclick=()=>{resetForm();$("managePanel").hidden=true;$("loginPanel").hidden=false;$("adminPassword").value=""};
-$("searchInput").oninput=render;
-$("filters").onclick=e=>{const b=e.target.closest("[data-category]");if(b){activeCategory=b.dataset.category;render()}};
-$("videoGrid").onclick=e=>{const card=e.target.closest("[data-open]");if(card){const v=videos.find(x=>x.id===card.dataset.open);if(v)openWatch(v)}};
-$("videoForm").onsubmit=e=>{e.preventDefault();const id=$("editId").value;const item={id:id||`v${Date.now()}`,title:$("videoTitle").value.trim(),category:$("videoCategory").value.trim(),date:$("videoDate").value,url:$("videoUrl").value.trim(),description:$("videoDescription").value.trim(),thumb:$("videoThumb").value.trim()};if(!videoId(item.url)){alert("Wklej prawidłowy link do filmu YouTube.");return}if(id){videos=videos.map(v=>v.id===id?item:v)}else videos.push(item);saveVideos();resetForm();render()};
-$("cancelEdit").onclick=resetForm;
-$("adminList").onclick=e=>{const edit=e.target.closest("[data-edit]");const del=e.target.closest("[data-delete]");if(edit){const v=videos.find(x=>x.id===edit.dataset.edit);if(!v)return;$("editId").value=v.id;$("videoTitle").value=v.title;$("videoCategory").value=v.category;$("videoDate").value=v.date;$("videoUrl").value=v.url;$("videoDescription").value=v.description||"";$("videoThumb").value=v.thumb||"";$("saveVideo").textContent="Zapisz zmiany";$("cancelEdit").hidden=false;$("videoTitle").focus()}if(del&&confirm("Usunąć ten materiał?")){videos=videos.filter(v=>v.id!==del.dataset.delete);saveVideos();render()}};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal("adminModal");$("playerWrap").innerHTML="";closeModal("watchModal")}});
-render();
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadItems(){
+  if(!session){items=[];render();return}
+  const {data,error}=await sb.from("videos").select("*").eq("published",true).order("created_at",{ascending:false});
+  if(error){$("notice").textContent="Nie udało się pobrać biblioteki: "+error.message;$("notice").hidden=false;return}
+  items=data||[];render();
+}
+async function updateSession(){
+  const {data}=await sb.auth.getSession();session=data.session;
+  isAdmin=!!session&&session.user.email?.toLowerCase()===ADMIN_EMAIL.toLowerCase();
+  $("userLabel").textContent=session?session.user.email:"";
+  $("authButton").textContent=session?"Wyloguj":"Zaloguj się";
+  if(session&&isAdmin){const b=document.createElement("button");b.className="button";b.id="adminOpen";b.textContent="Panel";$("topbarAdmin")?.remove();b.id="adminOpen";$("authButton").before(b);b.onclick=()=>show("adminModal")}
+  else $("topbarAdmin")?.remove();
+  await loadItems();
+}
+function setAuthMode(mode){authMode=mode;$("authTitle").textContent=mode==="login"?"Zaloguj się":"Utwórz konto";$("authSubmit").textContent=mode==="login"?"Zaloguj się":"Zarejestruj się";$("toggleAuth").textContent=mode==="login"?"Nie masz konta? Zarejestruj się":"Masz już konto? Zaloguj się";$("authDescription").textContent=mode==="login"?"Zaloguj się, aby oglądać materiały.":"Załóż konto, aby uzyskać dostęp do biblioteki.";msg("authMessage","")}
+$("authButton").onclick=async()=>{if(session){await sb.auth.signOut();await updateSession()}else{setAuthMode("login");show("authModal")}};
+$("toggleAuth").onclick=()=>setAuthMode(authMode==="login"?"signup":"login");
+$("authForm").onsubmit=async e=>{e.preventDefault();msg("authMessage","Przetwarzanie…");const email=$("email").value.trim(),password=$("password").value;let r=authMode==="login"?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password});if(r.error){msg("authMessage",r.error.message);return}if(authMode==="signup"&&!r.data.session){msg("authMessage","Sprawdź skrzynkę e-mail i potwierdź konto.");return}hide("authModal");await updateSession()};
+$("search").oninput=render;
+$("categories").onclick=e=>{const b=e.target.closest("[data-cat]");if(b){category=b.dataset.cat;render()}};
+$("grid").onclick=e=>{const c=e.target.closest("[data-play]");if(c){const v=items.find(x=>x.id===c.dataset.play);if(v)play(v)}};
+function play(v){$("player").innerHTML=v.source_type==="youtube"?`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtube_id)}?autoplay=1" title="${esc(v.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`:`<video controls autoplay playsinline preload="metadata" src="${esc(v.video_url)}"></video>`;$("playerCategory").textContent=v.category;$("playerTitle").textContent=v.title;$("playerDescription").textContent=v.description||"";show("playerModal")}
+$("playerModal").addEventListener("click",e=>{if(e.target===$("playerModal")){$("player").innerHTML="";hide("playerModal")}});
+document.querySelector('#playerModal .x').onclick=()=>{$("player").innerHTML="";hide("playerModal")};
+document.querySelectorAll("[data-source]").forEach(b=>b.onclick=()=>{source=b.dataset.source;document.querySelectorAll("[data-source]").forEach(x=>x.classList.toggle("selected",x===b));$("fileFields").hidden=source!=="file";$("youtubeFields").hidden=source!=="youtube"});
+$("publishForm").onsubmit=async e=>{
+ e.preventDefault();if(!isAdmin){msg("publishMessage","Brak uprawnień administratora.");return}
+ const btn=$("publishButton");btn.disabled=true;btn.textContent="Publikowanie…";msg("publishMessage","");
+ try{
+  const title=$("title").value.trim(),cat=$("category").value.trim(),year=Number($("year").value)||null,description=$("description").value.trim(),poster=$("poster").value.trim()||null;
+  let payload={title,category:cat,year,description,poster_url:poster,published:true,source_type:source,video_url:null,youtube_id:null};
+  if(source==="youtube"){const id=ytId($("youtubeUrl").value.trim());if(!id)throw Error("Podaj prawidłowy link YouTube.");payload.youtube_id=id}
+  else{
+   const file=$("videoFile").files[0];if(!file)throw Error("Wybierz plik wideo.");
+   if(!["video/mp4","video/webm"].includes(file.type))throw Error("Dozwolone są pliki MP4 i WebM.");
+   const token=session.access_token;
+   const signed=await fetch(CONFIG.UPLOAD_WORKER_URL+"/upload-url",{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({filename:file.name,contentType:file.type})});
+   const signedData=await signed.json();if(!signed.ok)throw Error(signedData.error||"Nie udało się przygotować przesyłania.");
+   const upload=await fetch(signedData.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});if(!upload.ok)throw Error("Przesyłanie do magazynu nie powiodło się.");
+   payload.video_url=CONFIG.VIDEO_PUBLIC_BASE_URL+"/"+signedData.key;
+  }
+  const {error}=await sb.from("videos").insert(payload);if(error)throw error;
+  $("publishForm").reset();msg("publishMessage","Materiał opublikowany.");await loadItems();
+ }catch(err){msg("publishMessage",err.message||"Wystąpił błąd.")}
+ finally{btn.disabled=false;btn.textContent="Opublikuj materiał"}
+};
+function renderAdmin(){
+ if(!isAdmin)return;
+ $("adminCount").textContent=items.length+" widocznych";
+ $("adminList").innerHTML=items.map(v=>`<div class="admin-row"><div><b>${esc(v.title)}</b><small>${esc(v.category)} · ${v.source_type==="youtube"?"YouTube":"Plik wideo"}</small></div><button class="del" data-remove="${esc(v.id)}">Usuń</button></div>`).join("")||'<p class="tip">Brak opublikowanych materiałów.</p>';
+}
+$("adminList").onclick=async e=>{const b=e.target.closest("[data-remove]");if(!b||!confirm("Usunąć publikację z biblioteki?"))return;const {error}=await sb.from("videos").delete().eq("id",b.dataset.remove);if(error)alert(error.message);else await loadItems()};
+sb.auth.onAuthStateChange(()=>{setTimeout(updateSession,0)});
+updateSession();
