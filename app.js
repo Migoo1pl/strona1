@@ -2,7 +2,7 @@
    Fill CONFIG below before deployment. Never put service-role or R2 secret keys in this file. */
 const CONFIG = {
   // Wklej Project URL z Supabase (np. https://xxxxx.supabase.co)
-  SUPABASE_URL: "gxvzzgxylshucfrcbypk",
+  SUPABASE_URL: "https://gxvzzgxylshucfrcbypk.supabase.co",
   // Publiczny anon/publishable key z Supabase. Nigdy nie wklejaj service_role/secret key.
   SUPABASE_ANON_KEY: "sb_publishable_XNk4o1VDYX2gqGSXhQUDGQ_kge58qoO",
   UPLOAD_WORKER_URL: "https://YOUR-WORKER.workers.dev",
