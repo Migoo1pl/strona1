@@ -8,7 +8,7 @@ const CONFIG = {
   UPLOAD_WORKER_URL: "https://YOUR-WORKER.workers.dev",
   VIDEO_PUBLIC_BASE_URL: "https://YOUR-R2-CUSTOM-DOMAIN"
 };
-const ADMIN_EMAIL = "YOUR_ADMIN_EMAIL@example.com"; // ustaw ten sam adres co w SQL i Workerze
+const ADMIN_EMAIL = "migdaljaub@gmail.com"; // ustaw ten sam adres co w SQL i Workerze
 const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 let session = null, isAdmin = false, items = [], category = "Wszystkie", source = "file", authMode = "login";
 const $ = id => document.getElementById(id);
