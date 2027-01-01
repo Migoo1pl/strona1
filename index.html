@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Portal wideo — materiały, premiery i kolekcje.">
+  <title>VIDORA — Portal wideo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="VIDORA — strona główna"><span class="brand-mark">V</span> VIDORA</a>
+    <nav class="nav"><a class="active" href="#home">Start</a><a href="#library">Biblioteka</a><a href="#about">O portalu</a></nav>
+    <button class="btn btn-ghost" id="adminOpen">Panel administratora</button>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot"></span> TWOJA STREFA WIDEO</p>
+        <h1>Obejrzyj coś<br><em>wartego uwagi.</em></h1>
+        <p class="hero-desc">Filmy, relacje i materiały zebrane w jednym miejscu. Nowe publikacje zawsze pod ręką.</p>
+        <a class="btn btn-primary" href="#library">Przeglądaj materiały <span>↗</span></a>
+      </div>
+      <div class="hero-art" aria-label="Dekoracyjna grafika">
+        <div class="art-glow"></div><div class="play-orb">▶</div>
+        <div class="art-caption"><span>VIDORA ORIGINALS</span><b>PLAY YOUR STORY.</b></div>
+        <div class="art-line"></div>
+      </div>
+    </section>
+
+    <section class="section" id="library">
+      <div class="section-head">
+        <div><p class="eyebrow">ODKRYWAJ</p><h2>Biblioteka materiałów</h2></div>
+        <span class="count" id="videoCount">0 materiałów</span>
+      </div>
+      <div class="toolbar">
+        <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Szukaj materiałów…"></label>
+        <div class="filters" id="filters"><button class="filter active" data-category="Wszystkie">Wszystkie</button></div>
+      </div>
+      <div class="video-grid" id="videoGrid"></div>
+      <div class="empty" id="emptyState" hidden><div class="empty-icon">▹</div><h3>Jeszcze tu cicho</h3><p>Nie ma materiałów pasujących do wyszukiwania. Wróć później.</p></div>
+    </section>
+
+    <section class="about" id="about"><div class="about-icon">V</div><div><p class="eyebrow">O PORTALU</p><h2>Jedno miejsce.<br>Wiele historii.</h2></div><p>To przestrzeń do publikowania i oglądania materiałów wideo. Administrator dodaje treści, a odwiedzający mogą wygodnie przeglądać bibliotekę.</p></section>
+  </main>
+
+  <footer><a class="brand small" href="#"><span class="brand-mark">V</span> VIDORA</a><span>© <span id="year"></span> VIDORA. Wszystkie prawa zastrzeżone.</span><a href="#home">Do góry ↑</a></footer>
+
+  <div class="modal-backdrop" id="adminModal" hidden>
+    <section class="modal admin-modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+      <button class="close" id="adminClose" aria-label="Zamknij">×</button>
+      <div class="modal-heading"><p class="eyebrow">STREFA ZARZĄDZANIA</p><h2 id="adminTitle">Panel administratora</h2><p>Dodawaj i zarządzaj materiałami wideo.</p></div>
+      <div id="loginPanel" class="login-panel">
+        <label>Hasło administratora<input id="adminPassword" type="password" placeholder="Wpisz hasło"></label>
+        <button class="btn btn-primary full" id="loginBtn">Zaloguj się</button>
+        <p class="hint">Hasło demonstracyjne ustawisz w pliku <code>app.js</code>. Przeczytaj README przed publikacją.</p>
+        <p class="error" id="loginError" hidden>Nieprawidłowe hasło.</p>
+      </div>
+      <div id="managePanel" hidden>
+        <div class="admin-actions"><span class="signed-in">● Zalogowano lokalnie</span><button class="btn btn-ghost btn-small" id="logoutBtn">Wyloguj</button></div>
+        <form id="videoForm" class="video-form">
+          <input type="hidden" id="editId">
+          <label>Tytuł materiału<input id="videoTitle" required maxlength="90" placeholder="Np. Relacja z wydarzenia"></label>
+          <div class="form-row"><label>Kategoria<input id="videoCategory" maxlength="30" placeholder="Np. Relacje" required></label><label>Data publikacji<input id="videoDate" type="date" required></label></div>
+          <label>Adres filmu (YouTube)<input id="videoUrl" type="url" required placeholder="https://www.youtube.com/watch?v=…"></label>
+          <label>Krótki opis<textarea id="videoDescription" rows="3" maxlength="240" placeholder="O czym jest ten materiał?"></textarea></label>
+          <label>Adres miniatury (opcjonalnie)<input id="videoThumb" type="url" placeholder="https://…"></label>
+          <div class="form-actions"><button class="btn btn-primary" type="submit" id="saveVideo">Opublikuj materiał</button><button class="btn btn-ghost" type="button" id="cancelEdit" hidden>Anuluj edycję</button></div>
+        </form>
+        <div class="admin-list-head"><h3>Opublikowane materiały</h3><span id="adminCount"></span></div>
+        <div id="adminList" class="admin-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="watchModal" hidden>
+    <section class="modal watch-modal" role="dialog" aria-modal="true" aria-label="Odtwarzacz wideo">
+      <button class="close" id="watchClose" aria-label="Zamknij">×</button>
+      <div class="player-wrap" id="playerWrap"></div>
+      <div class="watch-info"><p class="eyebrow" id="watchCategory"></p><h2 id="watchTitle"></h2><p id="watchDescription"></p></div>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
