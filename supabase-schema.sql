@@ -1,4 +1,5 @@
--- VIDORA database setup (run in Supabase SQL Editor)
+-- VIDORA: Supabase schema and access policies
+-- The admin email below must match ADMIN_EMAIL in app.js and ADMIN_EMAIL in the Worker.
 create table if not exists public.videos (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -18,26 +19,21 @@ create table if not exists public.videos (
 );
 alter table public.videos enable row level security;
 
--- Signed-in users can read published records only.
+drop policy if exists "signed-in users read published videos" on public.videos;
 create policy "signed-in users read published videos"
-on public.videos for select to authenticated
-using (published = true);
+on public.videos for select to authenticated using (published = true);
 
--- Only the configured admin email may insert/delete.
--- Replace admin@example.com with the exact administrator email.
+drop policy if exists "admin inserts videos" on public.videos;
 create policy "admin inserts videos"
 on public.videos for insert to authenticated
-with check (
-  lower(auth.jwt()->>'email') = lower('migdaljaub@gmail.com')
-);
+with check (lower(auth.jwt()->>'email') = lower('migdaljaub@gmail.com'));
 
+drop policy if exists "admin deletes videos" on public.videos;
 create policy "admin deletes videos"
 on public.videos for delete to authenticated
-using (
-  lower(auth.jwt()->>'email') = lower('migdaljaub@gmail.com')
-);
+using (lower(auth.jwt()->>'email') = lower('migdaljaub@gmail.com'));
 
--- Optional: admin can update metadata.
+drop policy if exists "admin updates videos" on public.videos;
 create policy "admin updates videos"
 on public.videos for update to authenticated
 using (lower(auth.jwt()->>'email') = lower('migdaljaub@gmail.com'))

@@ -1,12 +1,14 @@
 /* VIDORA: public catalog + Supabase Auth + Cloudflare R2 upload worker.
    Fill CONFIG below before deployment. Never put service-role or R2 secret keys in this file. */
 const CONFIG = {
+  // Wklej Project URL z Supabase (np. https://xxxxx.supabase.co)
   SUPABASE_URL: "sb_publishable_XNk4o1VDYX2gqGSXhQUDGQ_kge58qoO",
-  sb_publishable_: "sb_publishable_XNk4o1VDYX2gqGSXhQUDGQ_kge58qoO",
+  // Publiczny anon/publishable key z Supabase. Nigdy nie wklejaj service_role/secret key.
+  SUPABASE_ANON_KEY: "sb_publishable_XNk4o1VDYX2gqGSXhQUDGQ_kge58qoO",
   UPLOAD_WORKER_URL: "https://YOUR-WORKER.workers.dev",
-  VIDEO_PUBLIC_BASE_URL: "https://media.example.com"
+  VIDEO_PUBLIC_BASE_URL: "https://YOUR-R2-CUSTOM-DOMAIN"
 };
-const ADMIN_EMAIL = "YOUR_ADMIN_EMAIL@example.com";
+const ADMIN_EMAIL = "YOUR_ADMIN_EMAIL@example.com"; // ustaw ten sam adres co w SQL i Workerze
 const sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 let session = null, isAdmin = false, items = [], category = "Wszystkie", source = "file", authMode = "login";
 const $ = id => document.getElementById(id);
@@ -43,8 +45,11 @@ async function updateSession(){
   isAdmin=!!session&&session.user.email?.toLowerCase()===ADMIN_EMAIL.toLowerCase();
   $("userLabel").textContent=session?session.user.email:"";
   $("authButton").textContent=session?"Wyloguj":"Zaloguj się";
-  if(session&&isAdmin){const b=document.createElement("button");b.className="button";b.id="adminOpen";b.textContent="Panel";$("topbarAdmin")?.remove();b.id="adminOpen";$("authButton").before(b);b.onclick=()=>show("adminModal")}
-  else $("topbarAdmin")?.remove();
+  document.getElementById("adminOpen")?.remove();
+  if(session&&isAdmin){
+    const b=document.createElement("button");b.className="button";b.id="adminOpen";b.textContent="Panel";
+    $("authButton").before(b);b.onclick=()=>show("adminModal");
+  }
   await loadItems();
 }
 function setAuthMode(mode){authMode=mode;$("authTitle").textContent=mode==="login"?"Zaloguj się":"Utwórz konto";$("authSubmit").textContent=mode==="login"?"Zaloguj się":"Zarejestruj się";$("toggleAuth").textContent=mode==="login"?"Nie masz konta? Zarejestruj się":"Masz już konto? Zaloguj się";$("authDescription").textContent=mode==="login"?"Zaloguj się, aby oglądać materiały.":"Załóż konto, aby uzyskać dostęp do biblioteki.";msg("authMessage","")}
