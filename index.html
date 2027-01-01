@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#2563EB">
-  <meta name="description" content="VIDORA — biblioteka filmów i animacji.">
-  <title>VIDORA — Biblioteka wideo</title>
-  <link rel="stylesheet" href="style.css?v=vidora-20270101-full">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="KINOVA — Twoje kino. Twoje miejsce.">
+  <title>KINOVA — Twoje kino</title>
+  <link rel="stylesheet" href="style.css?v=kinova-cinema-20270101">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#"><span class="logo">V</span> VIDORA</a>
-  <nav><a class="active" href="#library">Biblioteka</a><a href="#about">O VIDORA</a></nav>
+  <a class="brand" href="#"><span class="logo"><span>K</span></span> KINOVA</a>
+  <nav><a class="active" href="#library">Biblioteka</a><a href="#about">O KINOVA</a></nav>
   <div class="top-actions"><span id="userLabel" class="user-label"></span><button id="authButton" class="button primary">Zaloguj się</button></div>
 </header>
 <main>
@@ -23,7 +23,7 @@
       <p>Oglądaj animacje i filmy w wygodnej, uporządkowanej bibliotece VIDORA.</p>
       <a class="button primary" href="#library">Przeglądaj bibliotekę <b>↓</b></a>
     </div>
-    <div class="hero-visual"><div class="hero-circle"></div><div class="hero-play">▶</div><div class="hero-bottom"><b>VIDORA</b><span>ODKRYWAJ · OGLĄDAJ · WRACAJ</span></div></div>
+    <div class="hero-visual"><div class="hero-circle"></div><div class="hero-play">▶</div><div class="hero-bottom"><b>KINOVA</b><span>ODKRYWAJ · OGLĄDAJ · WRACAJ</span></div></div>
   </section>
   <section class="library" id="library">
     <div class="section-title"><div><span class="eyebrow">KOLEKCJA</span><h2>Biblioteka filmów</h2></div><span id="count" class="count">—</span></div>
@@ -31,11 +31,11 @@
     <div id="notice" class="notice">Zaloguj się, aby zobaczyć bibliotekę materiałów.</div>
     <div id="grid" class="grid"></div>
   </section>
-  <section id="about" class="about"><div class="about-logo">V</div><div><span class="eyebrow">POZNAJ VIDORA</span><h2>Twoja przestrzeń do oglądania.</h2></div><p>VIDORA porządkuje materiały wideo w jednej bibliotece. Dostęp do publikacji mają zalogowani użytkownicy.</p></section>
+  <section id="about" class="about"><div class="about-logo">K</div><div><span class="eyebrow">POZNAJ KINOVA</span><h2>Twoja przestrzeń do oglądania.</h2></div><p>KINOVA porządkuje materiały wideo w jednej bibliotece. Dostęp do publikacji mają zalogowani użytkownicy.</p></section>
 </main>
-<footer><a class="brand footer-brand" href="#"><span class="logo">V</span> VIDORA</a><span>© <span id="year"></span> VIDORA</span><span>Biblioteka wideo</span></footer>
+<footer><a class="brand footer-brand" href="#"><span class="logo"><span>K</span></span> KINOVA</a><span>© <span id="year"></span> VIDORA</span><span>Biblioteka wideo</span></footer>
 
-<div class="overlay" id="authModal" hidden><section class="dialog"><button class="x" data-close="authModal">×</button><span class="eyebrow">KONTO VIDORA</span><h2 id="authTitle">Zaloguj się</h2><p class="muted" id="authDescription">Zaloguj się, aby oglądać materiały.</p>
+<div class="overlay" id="authModal" hidden><section class="dialog"><button class="x" data-close="authModal">×</button><span class="eyebrow">KONTO KINOVA</span><h2 id="authTitle">Zaloguj się</h2><p class="muted" id="authDescription">Zaloguj się, aby oglądać materiały.</p>
   <form id="authForm"><label>E-mail<input id="email" type="email" autocomplete="email" required placeholder="twoj@email.pl"></label><label>Hasło<input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Minimum 8 znaków"></label><button class="button primary wide" id="authSubmit">Zaloguj się</button></form>
   <button class="text-button" id="toggleAuth">Nie masz konta? Zarejestruj się</button><p class="form-message" id="authMessage"></p>
 </section></div>
@@ -51,5 +51,5 @@
 </section></div>
 
 <div class="overlay" id="playerModal" hidden><section class="player-dialog"><button class="x" data-close="playerModal">×</button><div id="player"></div><div class="player-copy"><span id="playerCategory" class="eyebrow"></span><h2 id="playerTitle"></h2><p id="playerDescription"></p></div></section></div>
-<script src="app.js?v=vidora-20270101-full"></script>
+<script src="app.js?v=kinova-cinema-20270101"></script>
 </body></html>
